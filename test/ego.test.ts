@@ -168,8 +168,10 @@ describe("Ego isolation", () => {
     try {
       await sleep(200);
       assert.equal(started, false);
+      const confirmedAt = Date.now();
       submitted.resolve();
       await second;
+      assert.ok(Date.now() - confirmedAt >= 5000, "wait five seconds after confirmation");
       assert.equal(started, true);
     } finally {
       submitted.resolve();

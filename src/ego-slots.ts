@@ -23,7 +23,7 @@ function assertRunning(o: Options) {
 // Orca and Antigravity launch independent stdio processes. Admission and
 // pacing must be shared even when both local queues are empty.
 async function pace(o: Options, lockRoot: string) {
-  const interval = o.config.limits.minIntervalSeconds * 1000;
+  const interval = Math.max(o.guardDraft ? 5000 : 0, o.config.limits.minIntervalSeconds * 1000);
   if (!o.sending || interval <= 0) return;
   const gate = await acquireStartupGate({
     lockRoot,
@@ -82,6 +82,16 @@ export async function withEgoSlot<T>(o: Options, run: (submitted: () => void) =>
   // The account may mirror a draft into a newly opened page. Only overlap
   // response generation after the previous submission is confirmed.
   let draft: StartupGateHandle | undefined;
+  let started = false;
+  let recorded = false;
+  const submitted = () => {
+    if (!draft?.acquired || recorded || !started) return;
+    // Stamp before unlocking so independent clients also wait after a slow upload.
+    // If no confirmation arrives, conservatively pace from the end of the job.
+    fs.writeFileSync(path.join(lockRoot, "ego-last-start"), "");
+    recorded = true;
+    void draft.release();
+  };
   try {
     if (o.sending && o.guardDraft) {
       const deadline = Date.now() + 90000;
@@ -96,9 +106,14 @@ export async function withEgoSlot<T>(o: Options, run: (submitted: () => void) =>
     }
     await pace(o, lockRoot);
     assertRunning(o);
-    return await run(() => { void draft?.release(); });
+    started = true;
+    return await run(submitted);
   } finally {
-    await draft?.release();
-    await slot.release();
+    try {
+      submitted();
+    } finally {
+      await draft?.release();
+      await slot.release();
+    }
   }
 }
