@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gemini-web",
+  "displayName": "Gemini Web MCP",
+  "version": "0.2.0",
+  "description": "Gemini Web with an independent Ego TaskSpace per request.",
+  "repository": "https://github.com/harlan1012/gemini-ego-mcp",
+  "suggestedPrompts": [
+    "Check gemini_status",
+    "Ask Gemini using gemini_send with intent qa"
+  ]
+}
