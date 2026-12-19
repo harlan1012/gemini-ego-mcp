@@ -15,10 +15,10 @@ Independent community project. Gemini Web usage limits and account policies appl
 
 ### Orca and Antigravity
 
-The GitHub build works without a GitHub login. Run this in PowerShell or Terminal.
+Run the [npm package](https://www.npmjs.com/package/gemini-ego-mcp) from PowerShell or Terminal. No GitHub account is required.
 
 ```sh
-npx -y https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gemini-ego-mcp-0.3.0.tgz setup
+npx gemini-ego-mcp@latest setup
 ```
 
 Setup installs a persistent local runtime, detects the `orca` and `agy` CLIs and registers `gemini-web` for existing Orca bots named `codex` or `gemini` and for Antigravity. It leaves conflicting registrations untouched. Add `--hosts=orca --bots=mybot` or `--hosts=agy` to select a client. Add `--name=gemini-ego` to use a different name.
@@ -32,7 +32,7 @@ Add this entry to your MCP configuration. The command starts the server directly
   "mcpServers": {
     "gemini-web": {
       "command": "npx",
-      "args": ["-y", "https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gemini-ego-mcp-0.3.0.tgz"]
+      "args": ["-y", "gemini-ego-mcp@latest"]
     }
   }
 }
@@ -64,7 +64,7 @@ Pass the returned `job_id` to `gemini_result`. For a follow-up use `gemini_send`
 
 ## Updates and troubleshooting
 
-Replace `setup` in the quick-start command with a command below. To upgrade a managed install, use the newer release URL with `update`. For a manual configuration, update the pinned URL in the client.
+Replace `setup` in the quick-start command with a command below. To upgrade a managed install, run `npx gemini-ego-mcp@latest update`. To pin a specific version in the manual configuration, replace `@latest` with `@0.3.0`.
 
 | Command | Action |
 | --- | --- |

@@ -9,7 +9,7 @@
 Windows 和 macOS 共用一条命令。先安装 [Node.js 24](https://nodejs.org/) 和 [Ego Lite](https://lite.ego.app/)，在 Ego 打开 [Gemini](https://gemini.google.com/app) 登录，确认终端能运行 `ego-browser skill`。
 
 ```sh
-npx -y https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gemini-ego-mcp-0.3.0.tgz setup
+npx gemini-ego-mcp@latest setup
 ```
 
 安装器通过本机的 orca、agy 命令登记 Antigravity 和 Orca 中已有的 codex、gemini Bot。遇到同名配置会保留原项。可在命令末尾追加 `--hosts=orca --bots=mybot`（用实际英文字母、数字、下划线或短横线替换）或 `--hosts=agy`。其他客户端见 [标准配置](README.md#any-stdio-client)。
@@ -18,7 +18,7 @@ npx -y https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gem
 
 ## 更新、诊断与卸载
 
-把上面命令末尾的 setup 换成对应操作。升级时请同时换成新版本的下载链接。
+把上面命令末尾的 setup 换成对应操作。升级已有安装可运行 `npx gemini-ego-mcp@latest update`。查看 [npm 上的版本](https://www.npmjs.com/package/gemini-ego-mcp)。
 
 | 操作 | 说明 |
 |---|---|
