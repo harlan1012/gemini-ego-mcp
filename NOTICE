@@ -1,0 +1,12 @@
+Gemini Web MCP for Ego
+Based on hoshinohatsuka/Gemini-MCP, revision 219a8ed (MIT).
+Copyright (c) 2026 星野初夏
+https://github.com/hoshinohatsuka/Gemini-MCP
+
+Includes code adapted from keli-wen/cospan, revision 2b8b89c (MIT).
+Copyright (c) 2026 Keli Wen
+https://github.com/keli-wen/cospan
+
+The MIT permission notice and warranty disclaimer in LICENSE apply to both.
+Gemini, Ego, Orca and Antigravity belong to their respective owners.
+This project is independent and is not endorsed by those companies.

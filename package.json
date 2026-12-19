@@ -1,11 +1,10 @@
 {
   "name": "gemini-ego-mcp",
-  "version": "0.2.1",
-  "private": true,
+  "version": "0.3.0",
   "type": "module",
   "main": "dist/src/index.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -16,7 +15,8 @@
     "install-host": "node dist/src/install.js",
     "test": "tsc && node --test dist/test/*.test.js",
     "check": "pnpm typecheck && pnpm lint && pnpm build && pnpm test",
-    "release:windows": "powershell.exe -NoProfile -File scripts/package.ps1"
+    "release:windows": "powershell.exe -NoProfile -File scripts/package.ps1",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -36,5 +36,39 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "description": "Run Gemini Web in isolated Ego task spaces from any stdio MCP client. Includes setup for Orca and Antigravity.",
+  "keywords": [
+    "mcp",
+    "gemini",
+    "ego",
+    "antigravity",
+    "orca",
+    "model-context-protocol"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harlan1012/gemini-ego-mcp.git"
+  },
+  "homepage": "https://github.com/harlan1012/gemini-ego-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/harlan1012/gemini-ego-mcp/issues"
+  },
+  "bin": {
+    "gemini-ego-mcp": "cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "manage.mjs",
+    "dist/src/**/*.js",
+    "config/default.json",
+    "web",
+    "gemini-ego.cmd",
+    "NOTICE",
+    "README.zh-CN.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

@@ -1,4 +1,4 @@
-# Gemini-MCP 本机 Ego 版
+# Gemini-MCP Ego 版
 
 本分支默认以本机 `ego-browser nodejs` 为驱动。要求 Node 24、已安装 Ego Lite（实测 0.6.5.39，技能指南 2.3.1）和一个能访问 Gemini 网页的 Ego 登录环境。使用 `ego-browser skill` 核对当前版本的 TaskSpace API。
 

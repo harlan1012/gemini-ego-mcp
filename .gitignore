@@ -4,3 +4,6 @@ dist/
 *.log
 
 /release/
+*.tgz
+.env*
+.npmrc

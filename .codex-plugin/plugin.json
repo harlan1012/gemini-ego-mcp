@@ -1,6 +1,6 @@
 {
   "name": "gemini-web",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Gemini Web with an independent Ego TaskSpace per request.",
   "mcpServers": "./.mcp.json",
   "skills": "./skills"

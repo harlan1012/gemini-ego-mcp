@@ -94,6 +94,20 @@ async function probe(entry,live){
     }
   }finally{await client.close();}
 }
+// npx may hoist dependencies outside the package. Build a self-contained
+// runtime in the new version directory before switching the stable launcher.
+function installRuntime(dest) {
+  const bin=path.dirname(process.execPath);
+  const npm=[process.env.npm_execpath && path.join(path.dirname(process.env.npm_execpath),"npm-cli.js"),
+    path.join(bin,"node_modules/npm/bin/npm-cli.js"),path.resolve(bin,"../lib/node_modules/npm/bin/npm-cli.js")].find(p=>p&&fs.existsSync(p));
+  if(!npm)throw Error("npm CLI not found. Run setup via npx.");
+  const pkg=read(path.join(dest,"package.json"));
+  const runtime={name:pkg.name,version:pkg.version,private:true,type:"module",dependencies:pkg.dependencies};
+  fs.writeFileSync(path.join(dest,"package.json"),JSON.stringify(runtime));
+  const result=spawnSync(process.execPath,[npm,"install","--ignore-scripts","--omit=dev","--prefer-offline","--no-audit","--no-fund"],
+    {cwd:dest,windowsHide:true,stdio:"inherit",timeout:180000});
+  if(result.status!==0)throw Error("Failed to install runtime dependencies");
+}
 async function main(){
   console.log({node:process.version,ego,orca,agy,active:state.active,root});
   if(Number(process.versions.node.split(".")[0])<24)throw Error("Requires Node 24+");
@@ -129,7 +143,8 @@ async function main(){
   }
   if(!["install","update"].includes(action))throw Error("Use install, update, rollback, status, doctor or uninstall");
   if(action==="update"&&!state.active)throw Error("Install first");
-  if(fs.existsSync(path.join(source,"node_modules/.modules.yaml")))throw Error("Install from the release archive");
+  const npmSetup=process.env.GEMINI_EGO_NPM_SETUP==="1";
+  if(!npmSetup&&fs.existsSync(path.join(source,"node_modules/.modules.yaml")))throw Error("Install from the release archive");
   if(!state.active&&fs.existsSync(root)&&fs.readdirSync(root).length)throw Error("Nonempty unmanaged folder");
   if(request==="sync"&&state.active){
     const current=state.active.split("-")[0].split(".").map(Number);
@@ -142,8 +157,10 @@ async function main(){
     const dest=folder(id);
     fs.mkdirSync(dest,{recursive:true});
     try{
-      for(const f of ["package.json","dist","config","web","node_modules","LICENSE","README.md","manage.mjs","gemini-ego.cmd"])
+      for(const f of ["package.json","dist","config","web","NOTICE","LICENSE","README.md","manage.mjs","gemini-ego.cmd"])
         fs.cpSync(path.join(source,f),path.join(dest,f),{recursive:true});
+      if(npmSetup)installRuntime(dest);
+      else fs.cpSync(path.join(source,"node_modules"),path.join(dest,"node_modules"),{recursive:true});
       await probe(path.join(dest,"dist/src/index.js"),false);
       if(!state.active)fs.writeFileSync(launcher,
         'const id=require("./state.json").active;\nif(!/^\\d+\\.\\d+\\.\\d+-[a-f0-9]{8}$/.test(id))throw Error("Invalid release");\nimport("./"+id+"/dist/src/index.js");\n',{flag:"wx"});

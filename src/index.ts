@@ -36,7 +36,7 @@ async function main(): Promise<void> {
   const server = new McpServer(
     {
       name: "gemini-web",
-      version: "0.2.1",
+      version: "0.3.0",
     },
     {
       instructions: backend === "ego"

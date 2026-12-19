@@ -48,7 +48,7 @@ export default [
     ignores: ["dist/**", "node_modules/**", "coverage/**", "release/**"],
   },
   js.configs.recommended,
-  { files: ["manage.mjs","install.cjs"], languageOptions: { globals: globals.node } },
+  { files: ["manage.mjs","install.cjs","cli.mjs"], languageOptions: { globals: globals.node } },
   ...tseslint.configs.recommended.map((cfg) => ({
     ...cfg,
     files: ["src/**/*.ts", "test/**/*.ts"],

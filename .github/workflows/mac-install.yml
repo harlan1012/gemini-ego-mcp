@@ -1,4 +1,4 @@
-name: macOS private installer smoke
+name: macOS release installer smoke
 on: workflow_dispatch
 permissions:
   contents: read
@@ -7,7 +7,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Install twice and check stdio tools without a real browser

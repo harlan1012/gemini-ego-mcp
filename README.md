@@ -1,35 +1,90 @@
-# Gemini Web MCP for Ego · v0.2.1
+# Gemini Web MCP for Ego
 
-私有预览版，基于 [星野初夏的 Gemini-MCP](https://github.com/hoshinohatsuka/Gemini-MCP) 219a8ed 修改，保留 MIT 许可证。非官方产品。使用网页账号，受站点规则、网页变化和账号配额影响。
+[简体中文](README.zh-CN.md) · [Releases](https://github.com/harlan1012/gemini-ego-mcp/releases) · [Security](SECURITY.md) · [MIT](LICENSE)
 
-## Windows / macOS 安装与更新
+Ask Gemini from your editor using your signed-in [Ego Lite](https://lite.ego.app/) browser. Each request gets a dedicated task space. Your agent can send files, review a Git diff, or follow up in a specific Gemini conversation. No Gemini API key or Chrome debugging port is required.
 
-准备 Node.js 24、GitHub CLI、系统 tar 和 Ego Lite。在 Ego 首次设置并登录 Gemini。在终端执行 gh auth login，使用有本仓库读取权的账号。先安装需要的客户端并确保 orca 或 agy 命令可用。
+**Windows and macOS · Node.js 24+ · Local stdio**
+Independent community project. Gemini Web usage limits and account policies apply.
 
-PowerShell 和 macOS 终端使用相同命令，仅在信任本私有仓库代码时运行。
+## Quick start
 
-~~~sh
-gh api repos/harlan1012/gemini-ego-mcp/contents/install.cjs -H "Accept: application/vnd.github.raw+json" | node
-~~~
+1. Install [Node.js 24](https://nodejs.org/) and Ego Lite. Open [Gemini](https://gemini.google.com/app) inside Ego and sign in. Make sure `ego-browser skill` works.
+2. Choose automatic setup or a manual MCP configuration below. Use only one method per client.
+3. Reload the client's MCP connections. Ask it to call `gemini_status`. Look for `browser: Ego` and `logged_in: true`.
 
-首次运行自动登记可用的 Antigravity CLI 及 Orca 中已有的 codex、gemini Bot。已安装时再次执行会更新到最近发布的兼容版本（含预览版），保留登记和历史。同版只检查 MCP 握手。只更新本安装器管理的服务，手工登记的同名项会保留并提示冲突。升级后请重新加载 MCP 连接。暂未提供 Linux 浏览器支持保证。
+### Orca and Antigravity
 
-## 管理
+The GitHub build works without a GitHub login. Run this in PowerShell or Terminal.
 
-在上面命令末尾的 node 后追加以下参数，保留空格和短横线。
+```sh
+npx -y https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gemini-ego-mcp-0.3.0.tgz setup
+```
 
-| 参数 | 用途 |
-|---|---|
-| - status | 用临时 Ego 空间检查登录 |
-| - doctor | 本地检查 7 个工具与登记 |
-| - install --hosts=orca,agy --bots=codex,gemini | 补登记或指定目标 |
-| - install --hosts=orca --bots=codex --name=gemini-ego | 指定新服务名 |
-| - install --hosts=none | 仅安装并输出手工登记路径 |
-| - rollback | 回退到上一安装版本 |
-| - uninstall | 卸载本安装器管理的版本和登记，保留历史及登录 |
+Setup installs a persistent local runtime, detects the `orca` and `agy` CLIs and registers `gemini-web` for existing Orca bots named `codex` or `gemini` and for Antigravity. It leaves conflicting registrations untouched. Add `--hosts=orca --bots=mybot` or `--hosts=agy` to select a client. Add `--name=gemini-ego` to use a different name.
 
-脚本下载私有 Release 的通用 tar.gz，校验 GitHub SHA256 和包版本后调用管理程序。手工解压后可运行 node manage.mjs sync。Windows 默认目录为 %LOCALAPPDATA%/GeminiEgoMCP，macOS 为 ~/Library/Application Support/GeminiEgoMCP。state.backup.json 记录上一次登记状态。请在没有任务时逐次维护。自定义 Ego 路径可设置 GEMINI_EGO_EXE，客户端也要能看到此变量。
+### Any stdio client
 
-默认同一用户运行目录共用两个名额，上一次确认提交后至少等 5 秒再启动下一条。跨设备独立。模型选择和账号配额可能共享。文件和提示会送给 Gemini，任务历史保存在 ~/.gemini-mcp。不要上传敏感信息。用 job_id 查询结果、取消或续聊。
+Add this entry to your MCP configuration. The command starts the server directly. No browser window needs to be selected.
 
-构建使用 Node 24 和 pnpm 10.34.10。运行 pnpm install --frozen-lockfile --ignore-scripts、pnpm check 和 pnpm release:windows，后者在 Windows 构建两平台共用的归档。原项目说明见 README.upstream.md，Ego 驱动说明见 docs/ego.md。
+```json
+{
+  "mcpServers": {
+    "gemini-web": {
+      "command": "npx",
+      "args": ["-y", "https://github.com/harlan1012/gemini-ego-mcp/releases/download/v0.3.0/gemini-ego-mcp-0.3.0.tgz"]
+    }
+  }
+}
+```
+
+If your Windows client cannot launch npx, use `cmd` as the command and prepend `"/c", "npx"` to the arguments. For clients with a restricted PATH, use absolute paths or set `GEMINI_EGO_EXE` to the Ego CLI executable.
+
+## Try it
+
+> Ask Gemini to compare SQLite and JSON for a local task list. Keep the job ID. Then ask it how it would handle two writers.
+
+The first tool call can return immediately:
+
+```json
+{"intent":"qa","prompt":"Compare SQLite and JSON for a local task list.","wait_seconds":0}
+```
+
+Pass the returned `job_id` to `gemini_result`. For a follow-up use `gemini_send` with `continue_job_id`. A pending job is still running. Keep the client open and poll instead of submitting it again.
+
+| Tool | Purpose |
+| --- | --- |
+| `gemini_send` | Send a prompt, optional files or Git context. Continue by job ID or conversation URL. |
+| `gemini_result` | Fetch progress or the final Markdown response. |
+| `gemini_cancel` | Stop a queued or active job. |
+| `gemini_prepare_context` | Preview selected files and the prompt locally before sending. |
+| `gemini_status` | Check Ego login and queue state. |
+| `gemini_open` | Check web access and hand off sign-in if needed. |
+| `gemini_inspect_ui` | Save local UI diagnostics including a screenshot. Treat them as private. |
+
+## Updates and troubleshooting
+
+Replace `setup` in the quick-start command with a command below. To upgrade a managed install, use the newer release URL with `update`. For a manual configuration, update the pinned URL in the client.
+
+| Command | Action |
+| --- | --- |
+| `doctor` | Check the installation and list the tool count without sending a prompt. |
+| `status` | Check the signed-in browser. |
+| `rollback` | Restore the previous managed version. |
+| `uninstall` | Remove managed registrations and versions. Keep user history and sign-in. |
+
+- **Draft detected** — Gemini may sync drafts between pages. Check your unsent text in Ego. The driver refuses to overwrite it.
+- **Concurrency** — Two jobs share a local runtime directory. After a confirmed submission, the next send waits at least five seconds. A conversation accepts one writer at a time. Devices coordinate independently.
+- **Privacy** — Jobs share an account, quota and some preferences. Prompts and attachments go to Gemini. Local records live under `~/.gemini-mcp`. Limit file access with `GEMINI_ALLOWED_ROOTS`. See [security guidance](SECURITY.md).
+- **Compatibility** — Windows has been tested with a signed-in browser. macOS installation and the MCP handshake have been tested in CI. Live macOS Gemini access and image generation remain unverified. Web UI changes can break automation.
+
+## Development
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm check
+node cli.mjs --help
+npm pack
+```
+
+See [contributing](CONTRIBUTING.md), [driver details](docs/ego.md) and [changes](CHANGELOG.md). Derived from [Gemini-MCP](https://github.com/hoshinohatsuka/Gemini-MCP) by 星野初夏. Includes code adapted from [cospan](https://github.com/keli-wen/cospan). See [NOTICE](NOTICE).
