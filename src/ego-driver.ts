@@ -23,11 +23,11 @@ function egoBinary() {
     "share",
     "ego",
     "active_version_dir",
-    "ego-browser.exe"
+    process.platform === "win32" ? "ego-browser.exe" : "ego-browser"
   );
   return (
     process.env.GEMINI_EGO_EXE ||
-    (process.platform === "win32" && fs.existsSync(bundled) ? bundled : "ego-browser")
+    [bundled, path.join(os.homedir(), ".local/bin/ego-browser"), "/opt/homebrew/bin/ego-browser", "/usr/local/bin/ego-browser"].find(p => fs.existsSync(p)) || "ego-browser"
   );
 }
 

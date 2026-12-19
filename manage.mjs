@@ -8,13 +8,17 @@ import {Client} from "@modelcontextprotocol/sdk/client/index.js";
 import {StdioClientTransport} from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const source = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(process.env.GEMINI_EGO_PARENT || process.env.LOCALAPPDATA, "GeminiEgoMCP");
+const win=process.platform==="win32";
+const home=os.homedir();
+const appData=win ? process.env.LOCALAPPDATA : path.join(home,process.platform==="darwin"?"Library/Application Support":".local/share");
+const root = path.resolve(process.env.GEMINI_EGO_PARENT || appData, "GeminiEgoMCP");
 const launcher = path.join(root, "start.cjs");
 const statePath = path.join(root,"state.json");
 const read = f => JSON.parse(fs.readFileSync(f,"utf8"));
 const state = fs.existsSync(statePath) ? read(statePath) : {targets:[]};
 const version = read(path.join(source,"package.json")).version;
-const [action="doctor", ...args] = process.argv.slice(2);
+const [request="doctor", ...args] = process.argv.slice(2);
+const action=request==="sync" && state.active ? "update" : request==="sync" ? "install" : request;
 const get = (k,d) => args.find(x=>x.startsWith("--"+k+"="))?.slice(k.length+3) ?? d;
 const name = get("name","gemini-web");
 const valid = s => /^[a-zA-Z0-9_-]+$/.test(s);
@@ -41,9 +45,10 @@ function locate(...candidates) {
     }
   }
 }
-const ego = locate(process.env.GEMINI_EGO_EXE,path.join(os.homedir(),".local/share/ego/active_version_dir/ego-browser.exe"),"ego-browser.exe");
-const orca = locate(process.env.ORCA_CLI_COMMAND,"orca.exe",path.join(process.env.LOCALAPPDATA,"Programs/orca/resources/bin/orca.exe"));
-const agy = locate("agy.exe",path.join(process.env.LOCALAPPDATA,"agy/bin/agy.exe"));
+const unixCli = name=>locate(name,...[".local/bin",".agy/bin",".antigravity/antigravity/bin"].map(d=>path.join(home,d,name)), "/opt/homebrew/bin/"+name,"/usr/local/bin/"+name);
+const ego = !win ? locate(process.env.GEMINI_EGO_EXE,unixCli("ego-browser"),path.join(home,".local/share/ego/active_version_dir/ego-browser")) : locate(process.env.GEMINI_EGO_EXE,path.join(os.homedir(),".local/share/ego/active_version_dir/ego-browser.exe"),"ego-browser.exe");
+const orca = !win ? locate(process.env.ORCA_CLI_COMMAND,unixCli("orca"),"/Applications/Orca.app/Contents/Resources/bin/orca") : locate(process.env.ORCA_CLI_COMMAND,"orca.exe",path.join(process.env.LOCALAPPDATA,"Programs/orca/resources/bin/orca.exe"));
+const agy = !win ? unixCli("agy") : locate("agy.exe",path.join(process.env.LOCALAPPDATA,"agy/bin/agy.exe"));
 const normalize = s=>s.replaceAll("\\","/").replaceAll('"',"").trim();
 function lookup(t){
   if(t.bot){
@@ -57,7 +62,7 @@ function lookup(t){
   return normalize(line).endsWith(" "+normalize(t.command))?"owned":"conflict";
 }
 function register(bot){
-  const command=bot?'node "'+launcher.replaceAll("\\","/")+'"':process.execPath+" "+launcher;
+  const command=bot?(win?'node':'"'+process.execPath+'"')+' "'+launcher.replaceAll("\\","/")+'"':process.execPath+" "+launcher;
   const t={bot,name,command};
   const existing=lookup(t);
   if(existing==="conflict")throw Error("Existing entry kept. Choose --name=another-name");
@@ -91,7 +96,7 @@ async function probe(entry,live){
 }
 async function main(){
   console.log({node:process.version,ego,orca,agy,active:state.active,root});
-  if(process.platform!=="win32"||Number(process.versions.node.split(".")[0])<24)throw Error("Requires Windows and Node 24+");
+  if(Number(process.versions.node.split(".")[0])<24)throw Error("Requires Node 24+");
   if(!valid(name))throw Error("Invalid name");
   if(action==="uninstall"){
     for(const t of [...state.targets]){
@@ -124,8 +129,14 @@ async function main(){
   }
   if(!["install","update"].includes(action))throw Error("Use install, update, rollback, status, doctor or uninstall");
   if(action==="update"&&!state.active)throw Error("Install first");
-  if(fs.existsSync(path.join(source,"node_modules/.modules.yaml")))throw Error("Install from the Windows release ZIP");
+  if(fs.existsSync(path.join(source,"node_modules/.modules.yaml")))throw Error("Install from the release archive");
   if(!state.active&&fs.existsSync(root)&&fs.readdirSync(root).length)throw Error("Nonempty unmanaged folder");
+  if(request==="sync"&&state.active){
+    const current=state.active.split("-")[0].split(".").map(Number);
+    const delta=version.split(".").map((n,i)=>Number(n)-current[i]).find(n=>n!==0);
+    if(delta<0)throw Error("Refusing automatic downgrade");
+    if(!delta){console.log("Already current",version);return probe(launcher,false);}
+  }
   if(!state.active||!state.active.startsWith(version+"-")){
     const id=version+"-"+randomUUID().slice(0,8);
     const dest=folder(id);
@@ -141,10 +152,15 @@ async function main(){
     }catch(e){fs.rmSync(dest,{recursive:true,force:true});throw e;}
   }
   if(action==="install"){
-    const bots=get("bots",orca?"codex,gemini":"").split(",").filter(Boolean);
+    let bots=get("bots","codex,gemini").split(",").filter(Boolean);
     const hosts=get("hosts","auto");
     const wanted=hosts==="auto"?[...(agy?["agy"]:[]),...(orca?["orca"]:[])]:hosts.split(",");
     if(wanted.some(h=>!["agy","orca","none"].includes(h)))throw Error("Invalid --hosts");
+    if(wanted.includes("orca")&&orca&&!get("bots","")){
+      const available=JSON.parse(run(orca,"bot","list","--json")).result.bots.map(b=>b.name);
+      bots=bots.filter(b=>available.includes(b));
+      if(!bots.length)console.warn("No codex/gemini bot. Specify install --bots=yourbot");
+    }
     const targets=[...(wanted.includes("agy")?[""]:[]),...(wanted.includes("orca")?bots:[])];
     for(const bot of targets){
       try{if(bot&&!valid(bot))throw Error("Invalid bot");register(bot);}
@@ -152,6 +168,6 @@ async function main(){
     }
     if(!targets.length)console.log("Manual MCP entry: node",launcher);
   }
-  console.log("Active",state.active,"Reload MCP connections. Run gemini-ego.cmd status to verify login.");
+  console.log("Active",state.active,"Reload MCP connections. Run status to verify login.");
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});

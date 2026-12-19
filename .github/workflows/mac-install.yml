@@ -1,0 +1,27 @@
+name: macOS private installer smoke
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install twice and check stdio tools without a real browser
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GEMINI_EGO_PARENT="$RUNNER_TEMP/MCP test"
+          export GEMINI_MCP_HOME="$RUNNER_TEMP/history"
+          export GEMINI_EGO_EXE=/usr/bin/false
+          gh api repos/harlan1012/gemini-ego-mcp/contents/install.cjs -H "Accept: application/vnd.github.raw+json" | node
+          gh api repos/harlan1012/gemini-ego-mcp/contents/install.cjs -H "Accept: application/vnd.github.raw+json" | node | tee "$RUNNER_TEMP/repeat.log"
+          grep 'Already current' "$RUNNER_TEMP/repeat.log"
+          grep 'tools 7' "$RUNNER_TEMP/repeat.log"
+          gh api repos/harlan1012/gemini-ego-mcp/contents/install.cjs -H "Accept: application/vnd.github.raw+json" | node - uninstall
+          test ! -e "$GEMINI_EGO_PARENT/GeminiEgoMCP"
